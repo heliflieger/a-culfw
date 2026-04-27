@@ -24,7 +24,7 @@
 #undef  RFR_DEBUG                       // PROGMEM:  354b  RAM: 14b
 #undef  HAS_FASTRF                      // PROGMEM:  468b  RAM:  1b
 
-#if defined(CUL_V3_ZWAVE)
+#if defined(CUL_V3_ZWAVE) || defined(CUL_V3_MBUS)
 #  define CUL_V3
 #endif
 
@@ -74,6 +74,39 @@
 #endif
 
 #if defined(CUL_V3)
+#if defined(CUL_V3_MBUS)
+#  undef RCV_BUCKETS
+#  define RCV_BUCKETS            2      //                 RAM: 25b * bucket
+#  define TTY_BUFSIZE          300      // RAM: TTY_BUFSIZE*4
+#  undef HAS_FHT_80b
+#  undef HAS_RF_ROUTER
+#  undef RFR_FILTER
+#  undef HAS_HOERMANN
+#  undef HAS_HOERMANN_SEND
+#  undef HAS_CC1101_RX_PLL_LOCK_CHECK_TASK_WAIT
+#  undef HAS_CC1101_PLL_LOCK_CHECK_MSG
+#  undef HAS_CC1101_PLL_LOCK_CHECK_MSG_SW
+#  undef HAS_FHT_8v
+#  undef HAS_FHT_TF
+#  undef FHTBUF_SIZE
+#  define FHTBUF_SIZE            0
+#  undef HAS_RAWSEND
+#  undef HAS_ASKSIN
+#  undef HAS_ASKSIN_FUP
+#  undef HAS_MORITZ
+#  undef HAS_ESA
+#  undef HAS_TX3
+#  undef HAS_INTERTECHNO
+#  undef HAS_TCM97001
+#  undef HAS_UNIROLL
+#  undef HAS_MEMFN
+#  undef HAS_SOMFY_RTS
+#  undef HAS_BELFOX
+#  define HAS_MBUS                      // PROGMEM: 4255
+#  define MBUS_NO_TX                    // PROGMEM:  962
+#  undef HAS_RFNATIVE
+#  undef HAS_KOPP_FC
+#else
 #  define TTY_BUFSIZE          128      // RAM: TTY_BUFSIZE*4
 #if defined(_868MHZ)
 #  define HAS_MBUS                      // PROGMEM: 2536
@@ -81,6 +114,7 @@
 #  define HAS_RFNATIVE                  // PROGMEM:  580
 //#  define LACROSSE_HMS_EMU              // PROGMEM: 2206
 #  define HAS_KOPP_FC                   // PROGMEM: 3370
+#endif
 #endif
 #endif
 
@@ -222,7 +256,9 @@
 #  define LED_PIN               PC4
 #endif
 
-#if defined(CUL_V3)
+#if defined(CUL_V3_MBUS)
+#  define CUL_HW_REVISION "CUL_V3_MBUS"
+#elif defined(CUL_V3)
 #  define CUL_HW_REVISION "CUL_V3"
 #elif defined(CUL_V4)
 #  define CUL_HW_REVISION "CUL_V4"

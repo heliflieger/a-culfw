@@ -111,7 +111,7 @@ MSG_CLEANING = Cleaning project:
 
 OBJ = $(SRC:%.c=$(OBJDIR)/%.o)
 
-ifeq ($(TARGET), CUL_V3)
+ifneq (,$(filter $(TARGET),CUL_V3 CUL_V3_MBUS))
 SRC += ../../clib/rf_mbus.c ../../clib/mbus/manchester.c ../../clib/mbus/3outof6.c ../../clib/mbus/mbus_packet.c ../../clib/mbus/crc.c
 endif
 
@@ -124,6 +124,7 @@ all:
 	make TARGET=CUL_V2_MAX FREQUENCE=_868MHZ MCU=at90usb162 FLASH_SIZE=16384 BOOTLOADER_SIZE=2048 mostly_clean build size
 	make TARGET=CUL_V3 FREQUENCE=_433MHZ MCU=atmega32u4 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
 	make TARGET=CUL_V3 FREQUENCE=_868MHZ MCU=atmega32u4 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
+	make TARGET=CUL_V3_MBUS FREQUENCE=_868MHZ MCU=atmega32u4 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
 	make TARGET=CUL_V4 FREQUENCE=_433MHZ MCU=atmega32u2 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
 	make TARGET=CUL_V4 FREQUENCE=_868MHZ MCU=atmega32u2 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
 	make TARGET=CUL_V3_ZWAVE FREQUENCE=_868MHZ MCU=atmega32u4 FLASH_SIZE=32768 BOOTLOADER_SIZE=2048 mostly_clean build size
@@ -151,7 +152,7 @@ size:
 
 
 usbprogram:
-	@echo 'specify one of: usbprogram_v2_433mhz usbprogram_v2_hm_433mhz usbprogram_v3_433mhz usbprogram_v4_433mhz usbprogram_v2_868mhz usbprogram_v2_hm_868mhz usbprogram_v3_868mhz usbprogram_v4_868mhz'
+	@echo 'specify one of: usbprogram_v2_433mhz usbprogram_v2_hm_433mhz usbprogram_v3_433mhz usbprogram_v4_433mhz usbprogram_v2_868mhz usbprogram_v2_hm_868mhz usbprogram_v3_868mhz usbprogram_v3_mbus usbprogram_v4_868mhz'
 
 usbprogram_v4_433mhz: TARGET=CUL_V4
 usbprogram_v4_433mhz: MCU=atmega32u2
@@ -187,6 +188,13 @@ usbprogram_v3_868mhz: TARGET=CUL_V3
 usbprogram_v3_868mhz: MCU=atmega32u4
 usbprogram_v3_868mhz: FREQUENCE=_868MHZ
 usbprogram_v3_868mhz: do_usbprogram
+
+usbprogram_v3_mbus_868mhz: TARGET=CUL_V3_MBUS
+usbprogram_v3_mbus_868mhz: MCU=atmega32u4
+usbprogram_v3_mbus_868mhz: FREQUENCE=_868MHZ
+usbprogram_v3_mbus_868mhz: do_usbprogram
+
+usbprogram_v3_mbus: usbprogram_v3_mbus_868mhz
 
 usbprogram_v2_868mhz: TARGET=CUL_V2
 usbprogram_v2_868mhz: MCU=at90usb162
