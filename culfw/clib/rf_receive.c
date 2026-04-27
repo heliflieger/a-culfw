@@ -63,6 +63,8 @@
 uint8_t tx_report;              // global verbose / output-filter
 #endif
 
+packet_check_values_t packetCheckValues[NUM_SLOWRF];
+
 //////////////////////////
 // With a CUL measured RF timings, in us, high/low sum
 //           Bit zero        Bit one

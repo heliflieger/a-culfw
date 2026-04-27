@@ -13,6 +13,7 @@
 #endif
 
 void (*input_handle_func)(uint8_t channel);
+void (*output_flush_func)(void);
 
 
 rb_t TTY_Tx_Buffer;
@@ -105,4 +106,3 @@ analyze_ttydata(uint8_t channel)
   }
   display_channel = odc;
 }
-
