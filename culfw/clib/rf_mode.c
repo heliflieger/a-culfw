@@ -95,6 +95,26 @@ void save_RF_mode(void) {
   CC1101.RF_mode_save[CC1101.instance] = CC1101.RF_mode[CC1101.instance];
 }
 
+#ifdef HAS_MBUS
+#if defined(HAS_MULTI_CC) && (HAS_MULTI_CC > 1)
+static uint8_t is_wmbus_rf_mode(RF_mode_t mode) {
+  return mode == RF_mode_WMBUS_S ||
+         mode == RF_mode_WMBUS_T ||
+         mode == RF_mode_WMBUS_C;
+}
+#endif
+
+static uint8_t to_wmbus_mode(RF_mode_t mode) {
+  if(mode == RF_mode_WMBUS_S)
+    return WMBUS_SMODE;
+  if(mode == RF_mode_WMBUS_T)
+    return WMBUS_TMODE;
+  if(mode == RF_mode_WMBUS_C)
+    return WMBUS_CMODE;
+  return WMBUS_NONE;
+}
+#endif
+
 void set_RF_mode(RF_mode_t mode) {
 
 #if defined(HAS_MULTI_CC) && (HAS_MULTI_CC > 1)
@@ -165,18 +185,16 @@ void set_RF_mode(RF_mode_t mode) {
 #ifdef HAS_MBUS
     case RF_mode_WMBUS_S:
     case RF_mode_WMBUS_T:
+    case RF_mode_WMBUS_C:
 #if defined(HAS_MULTI_CC) && (HAS_MULTI_CC > 1)
       for (CC1101.instance = 0; CC1101.instance < HAS_MULTI_CC; CC1101.instance++) {
-        if((CC1101.instance != instance) && ((CC1101.RF_mode[CC1101.instance] & 0xFE) == RF_mode_WMBUS_S)) {
+        if((CC1101.instance != instance) && is_wmbus_rf_mode(CC1101.RF_mode[CC1101.instance])) {
           set_RF_mode(RF_mode_off);
         }
       }
       CC1101.instance = instance;
 #endif
-      if(mode == RF_mode_WMBUS_S)
-        rf_mbus_init(WMBUS_SMODE,RADIO_MODE_RX);
-      else
-        rf_mbus_init(WMBUS_TMODE,RADIO_MODE_RX);
+      rf_mbus_init(to_wmbus_mode(mode), RADIO_MODE_RX);
       break;
 #endif
 
@@ -262,6 +280,7 @@ void rf_mode_task(void) {
         #ifdef HAS_MBUS
         case RF_mode_WMBUS_S:
         case RF_mode_WMBUS_T:
+        case RF_mode_WMBUS_C:
           rf_mbus_task();
           break;
         #endif

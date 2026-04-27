@@ -376,6 +376,7 @@ int main(void)
           break;
         case RF_mode_WMBUS_S:
         case RF_mode_WMBUS_T:
+        case RF_mode_WMBUS_C:
           rf_mbus_task();
           break;
         case RF_mode_off:

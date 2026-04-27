@@ -38,7 +38,9 @@ typedef struct RXinfoDescr {
     uint8 format;               // Infinite or fixed packet mode
     uint8 start;                // Start of Packet
     uint8 complete;             // Packet received complete
-    uint8 mode;                 // S-mode or T-mode
+    uint8 mode;                 // S-mode, T-mode or C-mode
+    uint8 framemode;            // T-mode or C-mode received frame
+    uint8 frametype;            // Frame A or B when receiving C-mode
     uint8 state;
 } RXinfoDescr;
 

@@ -107,6 +107,8 @@ static uint8_t rf_mbus_on(uint8_t force) {
   RXinfo.start       = TRUE;        // Sync or End of Packet
   RXinfo.complete    = FALSE;       // Packet Received
   RXinfo.mode        = mbus_mode;   // Wireless MBUS mode
+  RXinfo.framemode   = WMBUS_NONE;  // Received frame mode in T/C receive path
+  RXinfo.frametype   = 0;           // Frame A or B for C-mode frames
 
   // Set RX FIFO threshold to 4 bytes
   halRfWriteReg(CC1100_FIFOTHR, RX_FIFO_START_THRESHOLD);
@@ -159,6 +161,7 @@ void rf_mbus_init(uint8_t mmode, uint8_t rmode) {
       }
       break;
     case WMBUS_TMODE:
+    case WMBUS_CMODE:
       for (uint8_t i = 0; i<200; i += 2) {
         if (tCFG(i)>0x40)
           break;
@@ -261,15 +264,49 @@ void rf_mbus_task(void) {
           RXinfo.lengthField = bytesDecoded[0];
           RXinfo.length = byteSize(1, 0, (packetSize(RXinfo.lengthField)));
         } else {
-          // T-Mode
-          // Possible improvment: Check the return value from the deocding function,
-          // and abort RX if coding error. 
-          if (decode3outof6(RXinfo.pByteIndex, bytesDecoded, 0) != DECODING_3OUTOF6_OK) {
-            RXinfo.state = 0;
-            return;
-	  }		
-          RXinfo.lengthField = bytesDecoded[0];
-          RXinfo.length = byteSize(0, 0, (packetSize(RXinfo.lengthField)));
+          // In C-mode we allow receiving T-mode because they are similar. To not
+          // break applications listening in T-mode, we only recognize C-frames
+          // when the radio itself is configured for C-mode.
+          if (RXinfo.mode == WMBUS_CMODE && RXinfo.pByteIndex[0] == 0x54) {
+            RXinfo.framemode = WMBUS_CMODE;
+            if (RXinfo.pByteIndex[1] == 0xCD) {
+              RXinfo.frametype = WMBUS_FRAMEA;
+              RXinfo.lengthField = RXinfo.pByteIndex[2];
+
+              if (RXinfo.lengthField < 9) {
+                RXinfo.state = 0;
+                return;
+              }
+
+              RXinfo.length = 2 + 1 + RXinfo.lengthField +
+                              2 * (2 + (RXinfo.lengthField - 10) / 16);
+            } else if (RXinfo.pByteIndex[1] == 0x3D) {
+              RXinfo.frametype = WMBUS_FRAMEB;
+              RXinfo.lengthField = RXinfo.pByteIndex[2];
+
+              if (RXinfo.lengthField < 12 || RXinfo.lengthField == 128) {
+                RXinfo.state = 0;
+                return;
+              }
+
+              RXinfo.length = 2 + 1 + RXinfo.lengthField;
+            } else {
+              RXinfo.state = 0;
+              return;
+            }
+          } else {
+            // T-Mode
+            // Possible improvment: Check the return value from the deocding
+            // function, and abort RX if coding error.
+            if (decode3outof6(RXinfo.pByteIndex, bytesDecoded, 0) != DECODING_3OUTOF6_OK) {
+              RXinfo.state = 0;
+              return;
+	    }
+            RXinfo.framemode = WMBUS_TMODE;
+            RXinfo.frametype = WMBUS_FRAMEA;
+            RXinfo.lengthField = bytesDecoded[0];
+            RXinfo.length = byteSize(0, 0, (packetSize(RXinfo.lengthField)));
+          }
         }
 
 	// check if incoming data will fit into buffer
@@ -342,18 +379,33 @@ void rf_mbus_task(void) {
 
     // decode!
     uint16_t rxStatus = PACKET_CODING_ERROR;
+    uint16_t rxLength = 0;
 
-    if (RXinfo.mode == WMBUS_SMODE)
+    if (RXinfo.mode == WMBUS_SMODE) {
       rxStatus = decodeRXBytesSmode(MBbytes, MBpacket, packetSize(RXinfo.lengthField));
-    else
+      rxLength = packetSize(MBpacket[0]);
+    } else if (RXinfo.framemode == WMBUS_TMODE) {
       rxStatus = decodeRXBytesTmode(MBbytes, MBpacket, packetSize(RXinfo.lengthField));
+      rxLength = packetSize(MBpacket[0]);
+    } else if (RXinfo.framemode == WMBUS_CMODE) {
+      if (RXinfo.frametype == WMBUS_FRAMEA) {
+        rxLength = RXinfo.lengthField + 2 * (2 + (RXinfo.lengthField - 10) / 16) + 1;
+        rxStatus = verifyCrcBytesCmodeA(MBbytes + 2, MBpacket, rxLength);
+      } else if (RXinfo.frametype == WMBUS_FRAMEB) {
+        rxLength = RXinfo.lengthField + 1;
+        rxStatus = verifyCrcBytesCmodeB(MBbytes + 2, MBpacket, rxLength);
+      }
+    }
 
     if (rxStatus == PACKET_OK) {
 
       MULTICC_PREFIX();
       DC( 'b' );
+      if (RXinfo.mode == WMBUS_CMODE && RXinfo.frametype == WMBUS_FRAMEB) {
+        DC( 'Y' );
+      }
 
-      for (uint8_t i=0; i < packetSize(MBpacket[0]); i++) {
+      for (uint16_t i = 0; i < rxLength; i++) {
         DH2( MBpacket[i] );
 //	DC( ' ' );
       }
@@ -515,6 +567,10 @@ static void mbus_status(void) {
       MULTICC_PREFIX();
       DS_P(PSTR("TMODE"));
       break;
+    case WMBUS_CMODE:
+      MULTICC_PREFIX();
+      DS_P(PSTR("CMODE"));
+      break;
     default:
       MULTICC_PREFIX();
       DS_P(PSTR("OFF"));
@@ -534,6 +590,8 @@ void rf_mbus_func(char *in) {
       set_RF_mode(RF_mode_WMBUS_S);
     } else if(in[2] == 't') {
       set_RF_mode(RF_mode_WMBUS_T);
+    } else if(in[2] == 'c') {
+      set_RF_mode(RF_mode_WMBUS_C);
     } else {                        // Off
       set_RF_mode(RF_mode_off);
     }
@@ -542,6 +600,8 @@ void rf_mbus_func(char *in) {
       rf_mbus_init(WMBUS_SMODE,RADIO_MODE_RX);
     } else if(in[2] == 't') {
       rf_mbus_init(WMBUS_TMODE,RADIO_MODE_RX);
+    } else if(in[2] == 'c') {
+      rf_mbus_init(WMBUS_CMODE,RADIO_MODE_RX);
     } else {                        // Off
       rf_mbus_init(WMBUS_NONE,RADIO_MODE_NONE);
     }	
