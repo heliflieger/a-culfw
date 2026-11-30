@@ -119,6 +119,12 @@ display_char(char data)
 #else
   if(display_channel & DISPLAY_USB) {
 #endif
+#ifdef UART_BLOCKING_TX
+    /* nanoCUL/wM-Bus: wait for space instead of dropping chars (not in ISR) */
+    if(SREG & _BV(SREG_I))
+      while(*(volatile uint8_t *)&TTY_Tx_Buffer.nbytes >= TTY_BUFSIZE-2)
+        UCSR0B |= _BV(UDRIE0);
+#endif
     if((TTY_Tx_Buffer.nbytes  < TTY_BUFSIZE-2) ||
        (TTY_Tx_Buffer.nbytes  < TTY_BUFSIZE && (data == '\r' || data == '\n')))
     rb_put(&TTY_Tx_Buffer, data);

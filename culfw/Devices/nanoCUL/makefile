@@ -190,6 +190,7 @@ ALL_ASFLAGS = -mmcu=$(MCU) -I. -x assembler-with-cpp $(ASFLAGS)
 all: 
 	make TARGET=nanoCUL868 mostly_clean sizebefore build sizeafter
 	make TARGET=nanoCUL433 mostly_clean sizebefore build sizeafter
+	make TARGET=nanoCUL868_WMBUS mostly_clean sizebefore build sizeafter
 
 build: elf hex eep lss sym
 
@@ -236,6 +237,9 @@ program-433:
 
 program-868:
 	make TARGET=nanoCUL868 program
+
+program-868-wmbus:
+	make TARGET=nanoCUL868_WMBUS program
 
 program: $(TARGET).hex
 	#@if test ! -d /sys/class/gpio/gpio17; then echo 17 > /sys/class/gpio/export; fi

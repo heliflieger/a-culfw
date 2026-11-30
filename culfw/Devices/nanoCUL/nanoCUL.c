@@ -75,6 +75,19 @@ const uint8_t mark433_pin = 0x00;
 const uint8_t mark433_pin = 0xff;
 #endif
 
+/* Clear the watchdog reset flag and stop the watchdog before main() runs.
+ * Without this, a watchdog reset leaves WDE forced on (WDRF set) with a
+ * ~16ms timeout and the old Nano bootloader cannot break out of the
+ * reset loop -> stick only recovers after unplugging it. */
+uint8_t mcusr_mirror __attribute__ ((section (".noinit")));
+void wdt_early_off(void) __attribute__((naked, used, section(".init3")));
+void wdt_early_off(void)
+{
+  mcusr_mirror = MCUSR;
+  MCUSR = 0;
+  wdt_disable();
+}
+
 const PROGMEM t_fntab fntab[] = {
 
 #ifdef HAS_ASKSIN
@@ -184,7 +197,9 @@ main(void)
 
 
   MCUSR &= ~(1 << WDRF);                   // Enable the watchdog
+#ifndef NO_WATCHDOG
   wdt_enable(WDTO_2S);
+#endif
 
 #ifdef HAS_16MHZ_CLOCK
   uart_init( UART_BAUD_SELECT(UART_BAUD_RATE,F_CPU) );
