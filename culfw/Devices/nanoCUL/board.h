@@ -7,6 +7,14 @@
 /* if you have an Arduino with only 8MHz disable the next line */
 #define HAS_16MHZ_CLOCK
 
+/* nanoCUL868_WMBUS: 868 MHz nanoCUL dedicated to wireless M-Bus reception
+   (e.g. for wmbusmeters). All other RF protocols are disabled to free the
+   ~1kB RAM needed by the M-Bus buffers. Reports itself as nanoCUL868. */
+#if defined (nanoCUL868_WMBUS)
+#  define nanoCUL868
+#  define NANOCUL_WMBUS_ONLY
+#endif
+
 /* if you are using a CC1101 module for 868MHz disable the next line */
 #if defined (nanoCUL433)
 #define HAS_CC1100_433
@@ -78,16 +86,36 @@ extern const uint8_t mark433_pin;
 //#define USART_RX_vect           USART0_RX_vect
 //#define USART_UDRE_vect         USART0_UDRE_vect
 
+#ifdef NANOCUL_WMBUS_ONLY
+#define TTY_BUFSIZE             64      // free RAM for the M-Bus buffers
+/* wait for free space instead of dropping characters, otherwise long
+   M-Bus telegrams get truncated with the small buffer */
+#define UART_BLOCKING_TX
+#else
 #define TTY_BUFSIZE             128
+#endif
+
+/* Many Nano (clones) ship with the old ATmegaBOOT bootloader, which never
+   disables the watchdog. After any watchdog reset the board then loops in
+   the bootloader until it is power cycled (unplugged). NO_WATCHDOG never
+   enables the watchdog, a hang is then cleared by the DTR reset when the
+   serial port is reopened. Not needed with Optiboot. */
+#ifdef NANOCUL_WMBUS_ONLY
+#define NO_WATCHDOG
+#else
+//#define NO_WATCHDOG
+#endif
 
 
 #define RCV_BUCKETS            2      //                 RAM: 25b * bucket
 #define FULL_CC1100_PA                // PROGMEM:  108b
+#ifndef NANOCUL_WMBUS_ONLY
 #define HAS_RAWSEND                   //
 #define HAS_FASTRF                    // PROGMEM:  468b  RAM:  1b
 #define HAS_ASKSIN
 /* Intertechno Senden einschalten */
 #define HAS_INTERTECHNO
+#endif
 
 
 
@@ -98,13 +126,19 @@ extern const uint8_t mark433_pin;
    should consider disabling other unneeded features
    to avoid stack overflows
 */
+#ifdef NANOCUL_WMBUS_ONLY
+#define HAS_MBUS
+#else
 //#define HAS_MBUS
+#endif
 
+#ifndef NANOCUL_WMBUS_ONLY
 #  define HAS_TX3
 #  define HAS_UNIROLL
 
 //#  define HAS_SOMFY_RTS
 #  define HAS_RFNATIVE
+#endif
 
 //#  define HAS_MEMFN
 
@@ -119,6 +153,7 @@ extern const uint8_t mark433_pin;
 #endif
 
 #if defined (nanoCUL868)
+#ifndef NANOCUL_WMBUS_ONLY
 #  define HAS_ASKSIN_FUP
 #  define HAS_MORITZ
 #  define HAS_RWE
@@ -126,6 +161,7 @@ extern const uint8_t mark433_pin;
 //#  define HAS_HOERMANN
 //#  define HAS_HOERMANN_SEND
 #  define HAS_HMS
+#endif
 #  define OFF_LACROSSE_HMS_EMU          // if you like HMS emulation for LaCrosse temp devices
 
 //#define HAS_SOMFY_RTS

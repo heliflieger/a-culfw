@@ -348,6 +348,12 @@ prepare_boot(char *in)
 
   if(bl == 0xff)             // Allow testing
     while(1);
+
+#ifdef NO_WATCHDOG
+  /* Old Nano bootloader cannot recover from a watchdog reset (needs a
+     power cycle), so never reboot via watchdog. Reset via DTR instead. */
+  return;
+#endif
     
 #ifdef SAM7
 
