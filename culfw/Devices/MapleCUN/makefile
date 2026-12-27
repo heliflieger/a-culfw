@@ -73,6 +73,7 @@ SRCS += ../../clib/rf_zwave.c
 SRCS += ../../clib/ringbuffer.c
 SRCS += ../../clib/serial.c
 SRCS += ../../clib/somfy_rts.c
+SRCS += ../../clib/somfy_rx.c
 SRCS += ../../clib/stringfunc.c
 SRCS += ../../clib/ttydata.c
 SRCS += ../../clib/onewire.c
@@ -177,7 +178,7 @@ else
 LD_FILE := $(DEVICE_ID)_FLASH.ld
 endif
 
-CFLAGS := $(CFLAGS) -std=c99 
+CFLAGS := $(CFLAGS) -std=c99 -fcommon
 CFLAGS := $(CFLAGS) $(foreach d,$(H_SUBDIRS),-I$(d))
 CFLAGS := $(CFLAGS) $(LTO_FLAGS) -g3 -Wall -fmessage-length=0 -ffunction-sections -c 
 GENDEPFLAGS = -MMD -MP -MF .dep/$(@F).d

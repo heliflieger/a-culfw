@@ -43,6 +43,9 @@
 #include "rf_receive_tcm97001.h"        // for analyze_tcm97001, etc
 #include "rf_receive_tx3.h"             // for analyze_tx3
 #include "rf_send.h"                    // for credit_10ms, MAX_CREDIT
+#ifdef HAS_SOMFY_RX
+#include "somfy_rx.h"                   // for somfy_rx_edge, somfy_rx_decode
+#endif
 #include "stringfunc.h"                 // for fromhex
 #ifdef HAS_LCD
 #include "pcf8833.h"                    // for lcd_txmon
@@ -97,6 +100,53 @@ uint8_t wave_equals(wave_t *a, uint8_t htime, uint8_t ltime, uint8_t state);
 
 
 static pulse_t hightime[NUM_SLOWRF], lowtime[NUM_SLOWRF];
+
+#ifdef HAS_SOMFY_RX
+static somfy_rx_t somfy_rx[NUM_SLOWRF];
+
+/*
+ * Report a received Somfy RTS frame in the format of the send command:
+ * Ys, key, ctrl+checksum, rolling code (2 bytes), address (3 bytes, low byte first)
+ * A pressed key repeats the frame many times, it is only reported once.
+ */
+static void
+somfy_rx_task(void)
+{
+  static uint8_t  last[NUM_SLOWRF][SOMFY_RX_FRAME_SIZE];
+  static uint32_t last_ticks[NUM_SLOWRF];
+  uint8_t frame[SOMFY_RX_FRAME_SIZE];
+  uint8_t cc = CC_INSTANCE;
+  uint8_t same = 1;
+
+  if(!somfy_rx[cc].ready)
+    return;
+
+  uint8_t ok = somfy_rx_decode(somfy_rx[cc].frame, frame);
+  somfy_rx[cc].ready = 0;               // free for the interrupt again
+
+  if(!ok || !(TX_REPORT & REP_KNOWN))
+    return;
+
+  for(uint8_t i = 0; i < SOMFY_RX_FRAME_SIZE; i++) {
+    if(last[cc][i] != frame[i])
+      same = 0;
+    last[cc][i] = frame[i];
+  }
+  if(same && ticks - last_ticks[cc] < 125) {   // 1 sec
+    last_ticks[cc] = ticks;
+    if(!(TX_REPORT & REP_REPEATED))
+      return;
+  }
+  last_ticks[cc] = ticks;
+
+  MULTICC_PREFIX();
+  DC('Y');
+  DC('s');
+  for(uint8_t i = 0; i < SOMFY_RX_FRAME_SIZE; i++)
+    DH2(frame[i]);
+  DNL();
+}
+#endif
 
 void
 tx_init(void)
@@ -336,6 +386,10 @@ RfAnalyze_Task(void)
   uint8_t datatype = 0;
   bucket_t *b;
   uint8_t oby = 0;
+
+#ifdef HAS_SOMFY_RX
+  somfy_rx_task();
+#endif
 
   if(lowtime[CC_INSTANCE]) {
 #ifndef NO_RF_DEBUG
@@ -794,6 +848,12 @@ ISR(CC1100_INTVECT)
     return;
   }
 #endif
+#endif
+#ifdef HAS_SOMFY_RX
+  if(IS433MHZ && CC_INSTANCE < NUM_SLOWRF)
+    somfy_rx_edge(&somfy_rx[CC_INSTANCE],
+                  hal_CC_Pin_Get(CC_INSTANCE,CC_Pin_In) ? 1 : 0,
+                  DWT->CYCCNT);
 #endif
 #ifdef HAS_RF_ROUTER
   if(rf_router_status == RF_ROUTER_DATA_WAIT) {
