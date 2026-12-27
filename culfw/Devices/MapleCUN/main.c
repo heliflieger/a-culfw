@@ -214,6 +214,9 @@ const t_fntab fntab[] = {
 #ifdef HAS_KOPP_FC
   { 'k', kopp_fc_func },
 #endif
+#ifdef HAS_HOERMANN_SEND
+  { 'h', hm_send },
+#endif
 #ifdef HAS_RAWSEND
   { 'G', rawsend },
   { 'M', em_send },
@@ -284,6 +287,9 @@ const t_fntab fntab1[] = {
 #ifdef HAS_RWE
   { 'E', rwe_func },
 #endif
+#ifdef HAS_HOERMANN_SEND
+  { 'h', hm_send },
+#endif
   { 'G', rawsend },
   { 'M', em_send },
   { 'K', ks_send },
@@ -339,6 +345,9 @@ const t_fntab fntab2[] = {
 #endif
 #ifdef HAS_RWE
   { 'E', rwe_func },
+#endif
+#ifdef HAS_HOERMANN_SEND
+  { 'h', hm_send },
 #endif
   { 'G', rawsend },
   { 'M', em_send },

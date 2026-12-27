@@ -46,12 +46,15 @@
 #define EM_ZERO        400     //   400uS
 
 #if defined(HAS_HOERMANN_SEND)
-#define HRM_ZERO_H         992 //us
-#define HRM_ZERO_L         448 //us
-#define HRM_ONE_H          528 //us
-#define HRM_ONE_L          928 //us
-#define HRM_EXTRA_SYNC_H  4000 //us  measured with CUL raw read output
-#define HRM_EXTRA_SYNC_L   600 //us  measured with CUL raw read output
+// Timing of a real HSM4-868 (blue buttons), recorded with a SIGNALduino.
+// The former sync of 4000us is only where the CUL raw receiver stops counting.
+#define HRM_ZERO_H        1020 //us
+#define HRM_ZERO_L         510 //us
+#define HRM_ONE_H          510 //us
+#define HRM_ONE_L         1020 //us
+#define HRM_EXTRA_SYNC_H 12300 //us
+#define HRM_EXTRA_SYNC_L   510 //us
+#define HRM_REPEAT          12 //   80ms each, like pressing the button for 1s
 #endif
 
 uint16_t credit_10ms;
@@ -97,11 +100,12 @@ uint16_t credit_10ms;
 // msg is with parity/checksum already added
 static void
 sendraw(uint8_t *msg, uint8_t sync, uint8_t nbyte, uint8_t bitoff,
-                uint8_t repeat, uint8_t pause, uint8_t addH, uint8_t addL)
+                uint8_t repeat, uint8_t pause, uint16_t addH, uint16_t addL)
 {
   // 12*800+1200+nbyte*(8*1000)+(bits*1000)+800+10000 
   // message len is < (nbyte+2)*repeat in 10ms units.
-  int8_t i, j, sum = (nbyte+2)*repeat + addH + addL;
+  int8_t i, j;
+  uint16_t sum = (nbyte+2 + (addH+addL)/625)*repeat;  // addH/addL: 16us units
   if (credit_10ms < sum) {
     DS_P(PSTR("LOVF\r\n"));
     return;
@@ -402,6 +406,6 @@ hm_send(char *in)
   onehigh = TDIV(HRM_ONE_H);
   onelow = TDIV(HRM_ONE_L);
 
-  sendraw(hb, 8, 4, 4, 5, 0, TDIV(HRM_EXTRA_SYNC_H), TDIV(HRM_EXTRA_SYNC_L));
+  sendraw(hb, 8, 4, 4, HRM_REPEAT, 0, TDIV(HRM_EXTRA_SYNC_H), TDIV(HRM_EXTRA_SYNC_L));
 }
 #endif
