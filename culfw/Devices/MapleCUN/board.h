@@ -95,6 +95,7 @@
 #define HAS_HOERMANN
 #define HAS_HOERMANN_SEND
 #define HAS_SOMFY_RTS
+#define HAS_SOMFY_RX                    // receive Somfy RTS (433.42 MHz)
 #define HAS_MAICO
 #define HAS_RFNATIVE
 #define LACROSSE_HMS_EMU
