@@ -3,6 +3,7 @@
 
 #ifdef ARM
 #include <stdio.h>
+#include <sys/types.h>                  // time_t with recent newlib
 #else
 typedef uint32_t time_t;
 #endif
